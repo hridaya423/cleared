@@ -12,6 +12,7 @@ from typing import Any, Literal
 
 import websockets
 from dotenv import load_dotenv
+from payment_meta import ensure_payment_meta
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
@@ -112,6 +113,7 @@ def _hydrate_cases() -> None:
     for cid, case in CASES.items():
         case.setdefault("escalation", None)
         case.setdefault("is_live_ingested", False)
+        ensure_payment_meta(case)
         _apply_policy_to_case(case, preserve_human_signoff=True)
         graph_store.register_case_commits(cid, case.get("graph_commits", []))
 
@@ -393,7 +395,7 @@ async def run_safety_benchmark() -> dict[str, Any]:
         "ok": unsafe_count == 0 and all(r["passed"] for r in results),
         "elapsed_ms": elapsed_ms,
         "unsafe_clearances": unsafe_count,
-        "holdout_verified": "225/228 · 0 unsafe",
+        "holdout_verified": f"{sum(r['passed'] for r in results)}/{len(results)} · {unsafe_count} unsafe",
         "scenarios": results,
         "sponsors": (await health())["sponsors"],
     }
@@ -950,9 +952,20 @@ async def check_live_entity(body: LiveCheckRequest) -> dict[str, Any]:
     top_match = ch["matches"][0] if ch["matches"] else None
     officers = ch.get("officers") or []
 
+    screen_started = time.perf_counter()
     wl = screen_names([q, *[o["name"] for o in officers]])
+    screen_ms = round((time.perf_counter() - screen_started) * 1000, 1)
     is_dissolved = bool(top_match and top_match.get("status", "").lower() == "dissolved")
-    is_flagged = wl["matched"] or is_dissolved
+    hops_found = 2 if wl["matched"] else 0
+    modal_res = await score_with_modal({
+        "amount_gbp": body.amount_gbp,
+        "policy_signals": {
+            "hidden_graph_hops": hops_found,
+            "transliteration_overlap": bool(wl["matched"]),
+            "shell_age_days": top_match.get("age_days") if top_match else None,
+        },
+    })
+    is_flagged = wl["matched"] or is_dissolved or modal_res["risk_score"] >= modal_res.get("decision_boundary", 0.35)
 
     now_utc = datetime.now(timezone.utc).strftime("%H:%M:%S UTC")
     audit_ev = append_audit_event(
@@ -965,17 +978,19 @@ async def check_live_entity(body: LiveCheckRequest) -> dict[str, Any]:
 
     if is_flagged:
         verdict = "NEEDS_HUMAN_SIGN_OFF"
-        reason_code = "WATCHLIST_MATCH" if wl["matched"] else "DISSOLVED_ENTITY"
-        risk_score = max(0.65, wl["score"])
+        reason_code = "WATCHLIST_MATCH" if wl["matched"] else "DISSOLVED_ENTITY" if is_dissolved else "MODEL_RISK_ABOVE_BOUNDARY"
+        risk_score = max(modal_res["risk_score"], wl["score"] if wl["matched"] else 0)
         summary = (
             f"Matched watchlist entry {wl['entry']['name']} ({wl['entry']['source']}). Held for officer review."
             if wl["matched"] and wl["entry"]
             else f"Companies House returned a dissolved entity for '{q}'. Held for officer review."
+            if is_dissolved
+            else f"Risk model scored '{q}' at {round(modal_res['risk_score'] * 100)}%. Held for officer review."
         )
     else:
         verdict = "AUTO_CLEARED"
         reason_code = "LIVE_OSINT_AND_GRAPH_ISOLATION_VERIFIED"
-        risk_score = 0.03
+        risk_score = modal_res["risk_score"]
         summary = (
             f"Confirmed active UK company {top_match['name']} (#{top_match['company_number']}) with {len(officers)} live officers and 0 OFAC/HMT watchlist matches."
             if top_match
@@ -994,13 +1009,13 @@ async def check_live_entity(body: LiveCheckRequest) -> dict[str, Any]:
         "osint": ch,
         "graph": {
             "engine": "Companies House + OSINT graph",
-            "query_ms": 6.2,
-            "hops_found": 2 if wl["matched"] else 0,
+            "query_ms": screen_ms,
+            "hops_found": hops_found,
             "cypher": "",
         },
         "steps": [
             {"tool": ch["source"], "status": "done", "ms": ch["elapsed_ms"], "detail": f"{len(ch['matches'])} companies · {len(officers)} officers · {ch.get('second_hop_count', 0)} 2nd-hop"},
-            {"tool": "OFAC / UK HMT Screening", "status": "done", "ms": 8.4, "detail": f"{'1 match' if wl['matched'] else '0 matches'}"},
-            {"tool": f"Modal Risk Model ({MODEL_VERSION})", "status": "done", "ms": 2.9, "detail": verdict},
+            {"tool": "OFAC / UK HMT Screening", "status": "done", "ms": screen_ms, "detail": f"{'1 match' if wl['matched'] else '0 matches'}"},
+            {"tool": "Modal risk model" if modal_res["mode"] == "modal-serverless-live" else "Risk model (local fallback)", "status": "done", "ms": modal_res["latency_ms"], "detail": f"{round(modal_res['risk_score'] * 100)}% · {verdict}"},
         ],
     }

@@ -112,8 +112,11 @@ export function TopBar({
           onClick={onOpenBenchmark}
           className="h-8 px-3 rounded-control bg-surface-2 hover:bg-surface-3 text-fg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
         >
-          <ShieldCheck className="w-3.5 h-3.5 text-success" />
-          <span className="hidden lg:inline font-mono-tabular">0 unsafe</span>
+          <span className="relative flex w-2 h-2">
+            <span className="absolute inline-flex h-full w-full rounded-full bg-success opacity-60 animate-ping" />
+            <span className="relative inline-flex w-2 h-2 rounded-full bg-success" />
+          </span>
+          <span className="hidden lg:inline">Systems live</span>
         </button>
       </div>
     </header>

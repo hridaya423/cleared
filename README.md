@@ -1,29 +1,37 @@
-# CLEARED
+# Cleared
 
-**Agentic Compliance & Account-Unfreeze Desk** · Orchestra Hackathon London (Track 01: Enterprise)
+Agents investigate frozen payments so a compliance officer only has to decide. Built at Orchestra Hackathon London, Enterprise track.
 
-> Banks freeze innocent people's money for days because they share a name with a criminal. CLEARED uses live agents to investigate internal KYC, scrape UK Companies House, traverse multi-hop TuringDB graphs, and call the customer via PolyAI: auto-clearing the innocent in seconds with zero unsafe clearances, and packaging real suspects for one human to sign.
+Banks freeze payments when a customer's name matches someone on a sanctions list. Most of these alerts are false alarms, but an officer still investigates each one by hand. Cleared does the investigation and hands the officer a finished case file.
 
-## Quick Start
+## How it works
+
+1. **Profile.** Firecrawl and UK Companies House find the person or company, their directors, and the other companies those directors run.
+2. **Screen.** Names are checked against sanctions lists (UK HMT, US OFAC), including names written in other scripts such as Cyrillic.
+3. **Score.** A risk model on Modal scores the case. Anything above the threshold, or any sanctions match, goes to a person. Nothing risky is cleared automatically.
+4. **Verify.** A PolyAI voice agent talks to the customer to confirm who they are and whether anyone is pressuring them to pay.
+5. **Decide.** The officer gets one case file where every claim links to its source, then freezes or releases. Analysts escalate, the MLRO signs, and auditors get read-only access. Every action goes into a hash-chained audit log.
+
+## Run it
 
 ```bash
-cd /Users/hridyaagrawal/honey/cleared
+cp .env.example .env   # add keys you have
 ./dev.sh
 ```
 
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173).
+Open http://127.0.0.1:5173. The backend (FastAPI) runs on port 8000; the frontend (React, Vite) proxies `/api` to it.
 
-## Sponsor Wiring (Optional `.env`)
+Deploy the scorer with `modal deploy backend/modal_app.py` and put the printed `score` URL in `MODAL_SCORER_URL`.
 
-Copy `.env.example` to `.env` and paste hackathon keys to route live calls through sponsor endpoints:
-- `FIRECRAWL_API_KEY`: scrapes UK Companies House through Firecrawl v1 (falls back to direct live Companies House HTTP lookup if unset).
-- `TURINGDB_URL`: bridges to a local/remote TuringDB server (runs with full embedded multi-hop & time-travel parity offline).
-- `POLYAI_API_KEY`, `POLYAI_ACCOUNT_ID`, `POLYAI_PROJECT_ID`: triggers outbound PolyAI Agent Studio calls and ingests `POST /api/polyai/webhook` (includes synchronized Web Speech + time-coded transcript replay for noisy tables).
-- `MODAL_RISK_URL`: connects to a Modal GPU scoring endpoint (runs deterministic feature attribution locally if unset).
+## Keys
 
-## 2-Minute Table Demo Script
+| Key | Used for | Without it |
+|---|---|---|
+| `FIRECRAWL_API_KEY` | Fetching Companies House pages | Direct HTTP to Companies House |
+| `POLYAI_API_KEY` | Live voice verification in the browser | Recorded call playback |
+| `POLYAI_AGENT_ID` | Outbound phone calls (needs PolyAI to enable outbound) | Browser call only |
+| `MODAL_SCORER_URL` | Hosted risk scoring | Same scoring logic, run locally |
 
-1. **0:00–0:20 (Beat 1, Innocent Customer):** Click `CLR-1042 · Chinedu Azeez (£4,200)` and press **Run Live Agents**. Verified passport DOB + live Companies House + 0 TuringDB hops -> **AUTO-CLEARED** with clickable proof chips.
-2. **0:20–1:15 (Beat 2, Hidden Suspect + Live Call):** Click `CLR-1048 · David Harrow -> Apex Build UK Ltd (£18,400)` and press **Run Live Agents**. Scrub **TuringDB Time-Travel** (`14:02 -> 14:11 -> 14:19`) to show the 3-hop mule ring appear, click **Play Call** on the **PolyAI** card (or click `CALL-00:14` in the memo) to highlight WhatsApp coercion.
-3. **1:15–1:40 (Beat 3, Human Sign-Off):** Let the judge enter their initials and click **Freeze & Sign Report** -> tactile stamp locks the case + open **Audit Certificate**.
-4. **1:40–2:00 (Table Stunt):** Type a judge's company (e.g. `Creia` or `Seamflow`) into **Check Live** in the top bar -> real UK Companies House lookup + TuringDB isolation -> instant stamped result.
+## What is demo data
+
+The six cases in the queue are scripted scenarios. Anything typed into the search bar or the Live screen tab runs against live Companies House data, the sanctions lists, and the deployed Modal model.

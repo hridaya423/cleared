@@ -30,6 +30,8 @@ import { TopBar, type WorkspaceTab } from './components/TopBar';
 import { QueueRail, type QueueFilter } from './components/QueueRail';
 import { OverviewCharts } from './components/OverviewCharts';
 import { AgentTrace } from './components/AgentTrace';
+import { PaymentDetails } from './components/PaymentDetails';
+import { AdverseMediaCard } from './components/AdverseMediaCard';
 import { KnowledgeGraphStage } from './components/KnowledgeGraphStage';
 import { IdentityDiffCard } from './components/IdentityDiffCard';
 import { PolyAICallCard } from './components/PolyAICallCard';
@@ -367,13 +369,13 @@ export function App() {
 
           <main ref={mainScrollRef} className="flex-1 min-w-0 overflow-y-auto bg-page">
             {loadingList || (loadingCase && !caseDetail) ? (
-              <div className="max-w-[980px] mx-auto px-8 py-8 space-y-6">
+              <div className="max-w-[1120px] mx-auto px-8 py-8 space-y-6">
                 <div className="h-8 w-80 bg-surface rounded-panel" />
                 <div className="h-11 w-full bg-surface rounded-control" />
                 <div className="h-64 w-full bg-surface rounded-panel" />
               </div>
             ) : caseDetail ? (
-              <div className="max-w-[980px] mx-auto px-8 py-7 space-y-6">
+              <div className="max-w-[1120px] mx-auto px-8 py-7 space-y-6">
                 {/* Calm Case Header */}
                 <div className="flex flex-wrap items-start justify-between gap-6">
                   <div className="min-w-0 flex-1">
@@ -383,7 +385,7 @@ export function App() {
                       </span>
                       {caseDetail.is_live_ingested && (
                         <span className="px-2 py-0.5 rounded-control bg-accent-wash text-fg text-xs font-medium ring-1 ring-accent-line/50">
-                          Live UK registry
+                          Live data
                         </span>
                       )}
                       {badge && (
@@ -505,7 +507,7 @@ export function App() {
                 {/* STAGE 1 · OVERVIEW */}
                 {activeStage === 'overview' && (
                   <div className="space-y-6 animate-receipt">
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3.5 border-y border-line">
+                    <div className="grid grid-cols-3 gap-4 py-3.5 border-y border-line">
                       <div>
                         <div className="text-xs text-fg-3">Risk score</div>
                         <div
@@ -538,22 +540,18 @@ export function App() {
                           {caseDetail.watchlist_hit.listed_name}
                         </div>
                       </div>
-
-                      <div>
-                        <div className="text-xs text-fg-3">Payment rail</div>
-                        <div className="text-sm font-medium text-fg mt-1.5 truncate">
-                          {caseDetail.payment_rail}{' '}
-                          <span className="font-mono-tabular text-xs text-fg-3">
-                            {caseDetail.sort_code}
-                          </span>
-                        </div>
-                      </div>
                     </div>
+
+                    <PaymentDetails caseData={caseDetail} />
 
                     <OverviewCharts
                       caseData={caseDetail}
                       onJumpToCommit={handleJumpToCommit}
                     />
+
+                    {caseDetail.adverse_media?.live_ok && (
+                      <AdverseMediaCard media={caseDetail.adverse_media} />
+                    )}
 
                     <AgentTrace
                       steps={caseDetail.trace_steps}

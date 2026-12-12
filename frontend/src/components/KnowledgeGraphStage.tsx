@@ -31,6 +31,7 @@ import {
   IdCard,
   ShieldAlert,
   ArrowUpRight,
+  Newspaper,
 } from 'lucide-react';
 import type { GraphNode, GraphNodeKind, GraphPayload } from '../types';
 
@@ -67,6 +68,8 @@ function kindLabel(kind: GraphNodeKind): string {
       return 'Verified ID';
     case 'watchlist':
       return 'Watchlist';
+    case 'media':
+      return 'Adverse media';
   }
 }
 
@@ -89,6 +92,8 @@ function KindIcon({ kind, className }: { kind: GraphNodeKind; className?: string
       return <IdCard className={className} />;
     case 'watchlist':
       return <ShieldAlert className={className} />;
+    case 'media':
+      return <Newspaper className={className} />;
   }
 }
 
@@ -132,7 +137,7 @@ function EntityCardNode({ data }: NodeProps<Node<EntityNodeData>>) {
   return (
     <div
       style={{ opacity: dimmed ? 0.22 : 1 }}
-      className={`relative w-[212px] rounded-[12px] bg-page border overflow-hidden transition-all duration-150 select-none cursor-pointer ${cardRing}`}
+      className={`relative w-[208px] rounded-[12px] bg-page border overflow-hidden transition-all duration-150 select-none cursor-pointer ${cardRing}`}
     >
       <Handle id="left" type="target" position={Position.Left} style={hiddenHandleStyle} />
       <Handle id="right" type="source" position={Position.Right} style={hiddenHandleStyle} />
@@ -191,8 +196,8 @@ function computeCleanPositions(rawNodes: GraphNode[]): Map<string, { x: number; 
     }
   }
 
-  const COL_STEP = 310;
-  const ROW_STEP = 132;
+  const COL_STEP = 262;
+  const ROW_STEP = 104;
   const maxRows = Math.max(...columns.map((c) => c.length));
   const totalHeight = (maxRows - 1) * ROW_STEP;
 
@@ -279,7 +284,7 @@ function FlowViewportInner({
       }))
     );
     const t = window.setTimeout(() => {
-      fitView({ padding: 0.14, duration: 220, maxZoom: 1.05 });
+      fitView({ padding: 0.06, duration: 220, maxZoom: 1.1 });
     }, 35);
     return () => window.clearTimeout(t);
   }, [commit.commit_id]);
@@ -288,7 +293,7 @@ function FlowViewportInner({
     if (!zoomAction) return;
     if (zoomAction.type === 'in') zoomIn({ duration: 160 });
     else if (zoomAction.type === 'out') zoomOut({ duration: 160 });
-    else fitView({ padding: 0.14, duration: 220, maxZoom: 1.05 });
+    else fitView({ padding: 0.06, duration: 220, maxZoom: 1.1 });
   }, [zoomAction, fitView, zoomIn, zoomOut]);
 
   useEffect(() => {
@@ -371,8 +376,8 @@ function FlowViewportInner({
       onEdgesChange={onEdgesChange}
       onNodeClick={(_, n) => onSelectNode(n.id)}
       fitView
-      fitViewOptions={{ padding: 0.14, maxZoom: 1.05 }}
-      minZoom={0.4}
+      fitViewOptions={{ padding: 0.06, maxZoom: 1.1 }}
+      minZoom={0.3}
       maxZoom={1.5}
       proOptions={{ hideAttribution: true }}
     >
@@ -559,9 +564,9 @@ export function KnowledgeGraphStage({
         </div>
 
         {/* Split Layout: Pure Light Canvas (left) + Docked Inspector (right) */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_296px]">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_264px]">
           <div
-            className={`h-[480px] w-full bg-[#faf9f6] transition-opacity duration-200 ${
+            className={`h-[540px] w-full bg-[#faf9f6] transition-opacity duration-200 ${
               loadingCommit ? 'opacity-50' : 'opacity-100'
             }`}
             role="region"
@@ -580,7 +585,7 @@ export function KnowledgeGraphStage({
 
           {/* Docked Right-Hand Entity Inspector */}
           {selectedNode && (
-            <aside className="border-t lg:border-t-0 lg:border-l border-line bg-page p-4 flex flex-col justify-between gap-4 overflow-y-auto max-h-[480px]">
+            <aside className="border-t lg:border-t-0 lg:border-l border-line bg-page p-4 flex flex-col justify-between gap-4 overflow-y-auto max-h-[540px]">
               <div className="space-y-4">
                 <div className="flex items-start gap-2.5">
                   <div

@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import time
 from datetime import datetime, timezone
 from typing import Any
 
+from adverse_media import adverse_media_search
 from modal_scorer import score_with_modal
 from osint import live_companies_house_lookup
+from payment_meta import ensure_payment_meta
 from sanctions import screen_names
 
 
@@ -36,7 +39,12 @@ async def build_live_case(
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     time_hm = datetime.now(timezone.utc).strftime("%H:%M")
 
-    ch = await live_companies_house_lookup(counterparty, include_officers=True, include_second_hop=True)
+    ch, media = await asyncio.gather(
+        live_companies_house_lookup(counterparty, include_officers=True, include_second_hop=True),
+        adverse_media_search(counterparty),
+    )
+    media_high = int(media.get("high", 0))
+    media_low = int(media.get("low", 0))
     top = ch["matches"][0] if ch["matches"] else None
     officers = ch.get("officers") or []
     second_hop_total = int(ch.get("second_hop_count", 0))
@@ -83,6 +91,7 @@ async def build_live_case(
         "hidden_graph_hops": hidden_hops,
         "call_coercion_detected": False,
         "shell_age_days": age_days if age_days is not None else 365,
+        "adverse_media_high": media_high,
     }
 
     modal_res = await score_with_modal({
@@ -94,6 +103,9 @@ async def build_live_case(
     ev_ch_id = f"CH-{top['company_number']}" if top else f"CH-LIVE-{case_id[-4:]}"
     ev_wl_id = f"WL-{wl_entry['id']}" if wl_entry else f"WL-CLEAR-{case_id[-4:]}"
     ev_modal_id = f"MODAL-{case_id[-4:]}"
+    ev_media_id = f"MEDIA-{case_id[-4:]}"
+    media_items = media.get("items", [])
+    flagged_media = [i for i in media_items if i["severity"] != "none"]
 
     evidence: list[dict[str, Any]] = [
         {
@@ -172,6 +184,24 @@ async def build_live_case(
             },
         },
     ]
+
+    if media.get("live_ok"):
+        evidence.append(
+            {
+                "id": ev_media_id,
+                "kind": "Firecrawl · Web and news search",
+                "title": f"Adverse media · {media_high} serious, {media_low} minor",
+                "timestamp": now_str,
+                "status": "flagged" if media_high else "verified",
+                "summary": (
+                    f"Searched the web and news for '{counterparty}' in {media['elapsed_ms']}ms. "
+                    f"{len(media_items)} results, {media_high} serious."
+                ),
+                "fields": {
+                    f"{i['domain']}": f"{i['title']} · {i['url']}" for i in media_items[:5]
+                },
+            }
+        )
 
     # Build clean 2-hop Entity Network nodes & edges
     nodes: list[dict[str, Any]] = [
@@ -318,6 +348,31 @@ async def build_live_case(
             )
             second_hop_y_cursor += 1
 
+    if media.get("live_ok") and flagged_media:
+        nodes.append(
+            {
+                "id": "media",
+                "label": f"{len(flagged_media)} press report{'s' if len(flagged_media) != 1 else ''}",
+                "sub": ", ".join(sorted({i['domain'] for i in flagged_media})[:2]),
+                "kind": "media",
+                "risk": "danger" if media_high else "warn",
+                "x": 300,
+                "y": 280,
+                "evidence_id": ev_media_id,
+                "on_risk_path": bool(media_high),
+                "facts": {i["domain"]: i["title"] for i in flagged_media[:3]},
+            }
+        )
+        edges.append(
+            {
+                "from": "comp",
+                "to": "media",
+                "label": "In the news",
+                "risk": "danger" if media_high else "warn",
+                "on_risk_path": bool(media_high),
+            }
+        )
+
     # Watchlist node
     if wl_matched and wl_entry:
         nodes.append(
@@ -372,6 +427,8 @@ async def build_live_case(
         if wl_matched and wl_entry
         else f"Companies House lists {top['name']} as Dissolved. Held for officer review."
         if is_dissolved and top
+        else f"{media_high} serious press report{'s' if media_high != 1 else ''} found for {top['name'] if top else counterparty}. Held for officer review."
+        if media_high
         else f"Verified {top['name']} (#{top['company_number']}) with {len(officers)} live officers, {second_hop_total} 2nd-hop companies, and 0 watchlist hits."
         if top
         else f"Screened {counterparty} live across UK registry and sanctions lists with 0 watchlist matches."
@@ -465,6 +522,8 @@ async def build_live_case(
             },
         ],
         "evidence": evidence,
+        "adverse_media": media,
+        "held_at": time_hm,
         "voice_call": None,
         "graph_commits": [
             {
@@ -482,4 +541,28 @@ async def build_live_case(
             }
         ],
     }
+    if media.get("live_ok"):
+        case_dict["trace_steps"].insert(
+            2,
+            {
+                "id": "media",
+                "tool": "Firecrawl · Adverse media",
+                "label": (
+                    f"{media_high} serious and {media_low} minor press reports for {counterparty}"
+                    if (media_high or media_low)
+                    else f"No adverse press for {counterparty} across {len(media_items)} web results"
+                ),
+                "duration_ms": int(media["elapsed_ms"]),
+                "outcome": "flag" if media_high else "clean",
+                "citation": ev_media_id,
+            },
+        )
+        if flagged_media:
+            case_dict["memo_segments"].append(
+                {
+                    "text": f"Web search found {len(flagged_media)} press reports, led by \"{flagged_media[0]['title']}\" ({flagged_media[0]['domain']}).",
+                    "citations": [ev_media_id],
+                }
+            )
+    ensure_payment_meta(case_dict)
     return case_dict

@@ -142,7 +142,8 @@ export type GraphNodeKind =
   | 'device'
   | 'voice'
   | 'identity'
-  | 'watchlist';
+  | 'watchlist'
+  | 'media';
 
 export interface GraphNode {
   id: string;
@@ -216,6 +217,13 @@ export interface CaseDetail {
   amount_gbp: number;
   payment_rail: string;
   sort_code: string;
+  payment_reference?: string;
+  cop_result?: string;
+  held_at?: string;
+  channel?: string;
+  sender_account?: string;
+  payee_account?: string;
+  adverse_media?: AdverseMedia | null;
   sla_seconds: number;
   status: CaseStatus;
   recommended_action: 'UNFREEZE' | 'BLOCK';
@@ -362,4 +370,25 @@ export interface PaymentWebhookResponse {
   elapsed_ms: number;
   audit_hash: string;
   headline: string;
+}
+
+export interface AdverseMediaItem {
+  title: string;
+  url: string;
+  snippet: string;
+  date: string;
+  domain: string;
+  kind: string;
+  severity: 'high' | 'low' | 'none';
+  terms: string[];
+}
+
+export interface AdverseMedia {
+  query: string;
+  live_ok: boolean;
+  elapsed_ms: number;
+  high: number;
+  low: number;
+  items: AdverseMediaItem[];
+  error_note: string | null;
 }

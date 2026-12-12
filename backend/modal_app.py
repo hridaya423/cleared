@@ -74,7 +74,7 @@ def score_one(payload: dict[str, Any]) -> dict[str, Any]:
     return _score_features(payload)
 
 
-@app.function(image=image, cpu=1.0)
+@app.function(image=image, cpu=1.0, min_containers=1)
 @modal.fastapi_endpoint(method="POST")
 def score(payload: dict[str, Any]) -> dict[str, Any]:
     return _score_features(payload)

@@ -226,7 +226,7 @@ def seed_initial_audit_if_empty() -> None:
         actor="System",
         role="SYSTEM",
         action="ENGINE_BOOT",
-        summary="Initialized Cleared policy engine (225/228 holdout, 0 unsafe clearances)",
+        summary="Initialized Cleared policy engine",
         payload={"auto_clear_limit_gbp": 10000, "max_allowed_graph_hops": 0},
     )
     append_audit_event(

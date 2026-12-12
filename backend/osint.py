@@ -150,14 +150,15 @@ async def _fetch_html(client: httpx.AsyncClient, url: str, firecrawl_key: str) -
     if firecrawl_key:
         try:
             fc_resp = await client.post(
-                "https://api.firecrawl.dev/v1/scrape",
+                "https://api.firecrawl.dev/v2/scrape",
                 headers={"Authorization": f"Bearer {firecrawl_key}"},
-                json={"url": url, "formats": ["html"]},
+                json={"url": url, "formats": ["rawHtml"]},
+                timeout=12.0,
             )
             if fc_resp.status_code == 200:
-                page_html = fc_resp.json().get("data", {}).get("html", "")
+                page_html = fc_resp.json().get("data", {}).get("rawHtml", "")
                 if page_html:
-                    return page_html, True
+                    return page_html.replace(f'href="{COMPANIES_HOUSE_BASE}/', 'href="/'), True
         except Exception:
             pass
     resp = await client.get(url)
@@ -176,7 +177,7 @@ async def fetch_company_officers(
     firecrawl_key = os.getenv("FIRECRAWL_API_KEY", "").strip()
     try:
         async with httpx.AsyncClient(timeout=6.0, follow_redirects=True, headers=BROWSER_HEADERS) as client:
-            page_html, _ = await _fetch_html(client, url, firecrawl_key)
+            page_html, _ = await _fetch_html(client, url, "")
             if not page_html:
                 return []
             officers = _parse_officers_html(page_html, limit=limit)
@@ -207,7 +208,7 @@ async def live_companies_house_lookup(
 ) -> dict[str, Any]:
     """
     Live 2-hop UK Companies House OSINT lookup.
-    Uses Firecrawl v1 scrape API whenever FIRECRAWL_API_KEY is configured, with automatic direct fallback.
+    Uses Firecrawl v2 scrape API whenever FIRECRAWL_API_KEY is configured, with automatic direct fallback.
     """
     q = query.strip()
     started = time.perf_counter()

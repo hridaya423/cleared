@@ -68,9 +68,13 @@ export function BenchmarkModal({ open, summary, onClose }: BenchmarkModalProps) 
           {summary && (
             <div className="rounded-panel bg-surface p-4 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <div className="text-xs text-fg-3">Holdout accuracy</div>
+                <div className="text-xs text-fg-3">Adversarial test cases</div>
                 <div className="text-[22px] font-semibold text-fg tabular-nums leading-tight mt-0.5">
-                  225 / 228 · 0 unsafe
+                  {result
+                    ? `${result.scenarios.filter((r) => r.passed).length} / ${result.scenarios.length} · ${result.unsafe_clearances} unsafe`
+                    : running
+                    ? 'Running…'
+                    : 'Not run yet'}
                 </div>
               </div>
               <div className="text-sm text-fg-2 space-y-0.5 tabular-nums text-right">

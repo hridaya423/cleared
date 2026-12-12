@@ -65,6 +65,7 @@ def run_judge_evaluate_verify(
     hidden_graph_hops = int(signals.get("hidden_graph_hops", 0))
     call_coercion_detected = bool(signals.get("call_coercion_detected", False))
     shell_age_days = signals.get("shell_age_days")
+    adverse_media_high = int(signals.get("adverse_media_high", 0))
 
     above_autonomy_limit = amount_gbp > cfg.auto_clear_limit_gbp
     exceeds_hop_limit = hidden_graph_hops > cfg.max_allowed_graph_hops
@@ -80,6 +81,8 @@ def run_judge_evaluate_verify(
         triggered_rules.append("Cross-script alias transliteration guard blocked auto-clearance")
     if dob_missing_on_watchlist:
         triggered_rules.append("Watchlist record omits date of birth; human verification required")
+    if adverse_media_high:
+        triggered_rules.append(f"{adverse_media_high} serious adverse media report(s) found on the web")
 
     # Stage 1: Judge
     if exceeds_hop_limit or call_coercion_detected:
@@ -91,6 +94,9 @@ def run_judge_evaluate_verify(
     elif dob_missing_on_watchlist:
         judge_decision = "NEEDS_HUMAN_SIGN_OFF"
         reason_code = "WATCHLIST_DOB_MISSING"
+    elif adverse_media_high:
+        judge_decision = "NEEDS_HUMAN_SIGN_OFF"
+        reason_code = "ADVERSE_MEDIA"
     elif above_autonomy_limit:
         judge_decision = "NEEDS_HUMAN_SIGN_OFF"
         reason_code = "ABOVE_AUTONOMY_LIMIT"
@@ -112,6 +118,7 @@ def run_judge_evaluate_verify(
         and not exceeds_hop_limit
         and not call_coercion_detected
         and not above_autonomy_limit
+        and not adverse_media_high
     )
     evaluate_decision = "AUTO_CLEARED" if can_safely_clear else "NEEDS_HUMAN_SIGN_OFF"
 

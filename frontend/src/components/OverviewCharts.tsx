@@ -27,12 +27,18 @@ function shortGBP(val: number): string {
   return `£${val}`;
 }
 
+function barPath(x: number, w: number, h: number, base = 124, r = 4): string {
+  const rr = Math.min(r, h / 2, w / 2);
+  const top = base - h;
+  return `M ${x} ${base} V ${top + rr} Q ${x} ${top} ${x + rr} ${top} H ${x + w - rr} Q ${x + w} ${top} ${x + w} ${top + rr} V ${base} Z`;
+}
+
 export function OverviewCharts({ caseData, onJumpToCommit }: OverviewChartsProps) {
   // 1. Payment Baseline vs. Current Payment
   const history = BASELINES_BY_CASE[caseData.id] ?? [1200, 1500, 1350, 1600, 1400, 1550];
   const avg = Math.round(history.reduce((a, b) => a + b, 0) / history.length);
   const ratio = caseData.amount_gbp / Math.max(1, avg);
-  const maxBar = Math.max(...history, caseData.amount_gbp) * 1.12;
+  const maxBar = Math.max(...history, caseData.amount_gbp);
 
   const isSpike = ratio >= 3;
   const currentBarColor =
@@ -91,13 +97,12 @@ export function OverviewCharts({ caseData, onJumpToCommit }: OverviewChartsProps
       ? 'rgb(194 122 0 / 0.11)'
       : 'rgb(30 142 74 / 0.10)';
 
-  // SVG chart geometry for Risk Timeline
-  const W = 380;
-  const H = 136;
-  const padL = 32;
-  const padR = 24;
-  const padT = 22;
-  const padB = 26;
+  const W = 480;
+  const H = 150;
+  const padL = 40;
+  const padR = 40;
+  const padT = 26;
+  const padB = 40;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
@@ -118,7 +123,21 @@ export function OverviewCharts({ caseData, onJumpToCommit }: OverviewChartsProps
       ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
       : '';
 
-  const avgLineY = 100 - (avg / maxBar) * 100;
+  const barTop = 22;
+  const baseY = H - 26;
+  const barGap = 10;
+  const slotW = (W - barGap * 7) / 7.4;
+  const barH = (v: number) => Math.max(3, (v / maxBar) * (baseY - barTop));
+  const bars = [
+    ...history.map((value, i) => ({ label: MONTHS[i], value, isNow: false })),
+    { label: 'Now', value: caseData.amount_gbp, isNow: true },
+  ].map((b, i) => {
+    const w = b.isNow ? slotW * 1.4 : slotW;
+    const x = i * (slotW + barGap) + barGap / 2;
+    return { ...b, x, w, h: barH(b.value) };
+  });
+  const nowX = bars[bars.length - 1].x;
+  const avgY = baseY - barH(avg);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -144,55 +163,67 @@ export function OverviewCharts({ caseData, onJumpToCommit }: OverviewChartsProps
           </span>
         </div>
 
-        {/* Clean vertical bar chart */}
-        <div className="relative h-[136px] flex items-end gap-2.5 pt-6 pb-5">
-          {/* Faint average reference line */}
-          <div
-            style={{ top: `calc(${Math.max(12, Math.min(82, avgLineY))}% )` }}
-            className="absolute inset-x-0 border-t border-dashed border-line-strong pointer-events-none"
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          className="w-full h-auto overflow-visible select-none"
+          role="img"
+          aria-label={`This payment is ${ratio.toFixed(1)} times the monthly average`}
+        >
+          <line x1={0} y1={baseY} x2={W} y2={baseY} stroke="#e6e4df" strokeWidth={1} />
+
+          {bars.map((b) => (
+            <g key={b.label}>
+              <title>{`${b.label}: ${formatGBP(b.value)}`}</title>
+              <path d={barPath(b.x, b.w, b.h, baseY)} fill={b.isNow ? currentBarColor : '#dcd9d2'} />
+              <text
+                x={b.x + b.w / 2}
+                y={H - 8}
+                textAnchor="middle"
+                fill={b.isNow ? '#0f0f0d' : '#6b6a63'}
+                fontSize={10.5}
+                fontWeight={b.isNow ? 600 : 400}
+                fontFamily="Hanken Grotesk, sans-serif"
+              >
+                {b.label}
+              </text>
+              {b.isNow && (
+                <text
+                  x={b.x + b.w / 2}
+                  y={baseY - b.h - 7}
+                  textAnchor="middle"
+                  fill={currentBarColor}
+                  fontSize={10.5}
+                  fontWeight={600}
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  {shortGBP(caseData.amount_gbp)}
+                </text>
+              )}
+            </g>
+          ))}
+
+          <line
+            x1={0}
+            y1={avgY}
+            x2={nowX - barGap / 2}
+            y2={avgY}
+            stroke="#8a8880"
+            strokeWidth={1}
+            strokeDasharray="3 3"
           />
-
-          {history.map((val, idx) => {
-            const hPct = Math.max(6, Math.round((val / maxBar) * 100));
-            return (
-              <div
-                key={MONTHS[idx]}
-                className="flex-1 h-full flex flex-col items-center justify-end gap-1.5"
-              >
-                <div className="w-full flex-1 flex items-end">
-                  <div
-                    style={{ height: `${hPct}%` }}
-                    title={`${MONTHS[idx]}: ${formatGBP(val)}`}
-                    className="w-full rounded-t-[6px] bg-surface-3 transition-[height] duration-300"
-                  />
-                </div>
-                <span className="text-[11px] text-fg-3 tabular-nums leading-none">
-                  {MONTHS[idx]}
-                </span>
-              </div>
-            );
-          })}
-
-          {/* Today's Payment Bar */}
-          <div className="flex-[1.2] h-full flex flex-col items-center justify-end gap-1.5">
-            <div className="w-full flex-1 flex flex-col items-center justify-end gap-1">
-              <span
-                className="font-mono-tabular text-[11px] font-medium leading-none"
-                style={{ color: currentBarColor }}
-              >
-                {shortGBP(caseData.amount_gbp)}
-              </span>
-              <div
-                style={{
-                  height: `${Math.max(10, Math.round((caseData.amount_gbp / maxBar) * 100))}%`,
-                  backgroundColor: currentBarColor,
-                }}
-                className="w-full rounded-t-[6px] transition-[height] duration-300"
-              />
-            </div>
-            <span className="text-[11px] font-medium text-fg leading-none">Now</span>
-          </div>
-        </div>
+          <text
+            x={0}
+            y={avgY - 6}
+            fill="#6b6a63"
+            stroke="#f6f5f2"
+            strokeWidth={4}
+            paintOrder="stroke"
+            fontSize={10}
+            fontFamily="JetBrains Mono, monospace"
+          >
+            avg {shortGBP(avg)}
+          </text>
+        </svg>
       </div>
 
       {/* Chart 2: Risk score over investigation */}
@@ -219,11 +250,10 @@ export function OverviewCharts({ caseData, onJumpToCommit }: OverviewChartsProps
 
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="w-full h-[136px] overflow-visible select-none"
+          className="w-full h-auto overflow-visible select-none"
           role="img"
           aria-label={`Risk score timeline ending at ${finalPct}%`}
         >
-          {/* Faint 50% and 100% horizontal hairlines */}
           {[0, 50, 100].map((v) => {
             const y = padT + plotH - (v / 100) * plotH;
             return (
@@ -237,16 +267,6 @@ export function OverviewCharts({ caseData, onJumpToCommit }: OverviewChartsProps
                   strokeWidth={1}
                   strokeDasharray={v === 50 ? '3 3' : undefined}
                 />
-                <text
-                  x={padL - 7}
-                  y={y + 3.5}
-                  textAnchor="end"
-                  fill="#6b6a63"
-                  fontSize={10}
-                  fontFamily="JetBrains Mono, monospace"
-                >
-                  {v}
-                </text>
               </g>
             );
           })}
@@ -296,11 +316,22 @@ export function OverviewCharts({ caseData, onJumpToCommit }: OverviewChartsProps
                 </text>
                 <text
                   x={p.x}
-                  y={H - 6}
+                  y={H - 22}
                   textAnchor="middle"
-                  fill="#6b6a63"
+                  fill={isLast ? '#0f0f0d' : '#4a4943'}
                   fontSize={10.5}
+                  fontWeight={500}
                   fontFamily="Hanken Grotesk, sans-serif"
+                >
+                  {p.note}
+                </text>
+                <text
+                  x={p.x}
+                  y={H - 8}
+                  textAnchor="middle"
+                  fill="#8a8880"
+                  fontSize={10}
+                  fontFamily="JetBrains Mono, monospace"
                 >
                   {p.label}
                 </text>

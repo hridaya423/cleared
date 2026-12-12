@@ -35,10 +35,10 @@ interface LiveIntakeViewProps {
 type IntakeTab = 'single' | 'csv' | 'webhook';
 
 const PRESETS = [
-  { label: 'Monzo Bank (£3,400)', customer: 'Oliver Bennett', dob: '1988-05-14', company: 'Monzo Bank', amount: 3400 },
-  { label: 'Seamflow (£4,500)', customer: 'Hridya Agrawal', dob: '1999-07-10', company: 'Seamflow', amount: 4500 },
-  { label: 'Сбербанк · Cyrillic OFAC (£14,200)', customer: 'Daniel Brooks', dob: '1981-03-11', company: 'Сбербанк', amount: 14200 },
-  { label: 'Revolut Ltd (£7,800)', customer: 'Clara Hughes', dob: '1991-09-22', company: 'Revolut', amount: 7800 },
+  { label: 'Seamflow', customer: 'Hridya Agrawal', dob: '1999-07-10', company: 'Seamflow', amount: 4500 },
+  { label: 'Monzo Bank', customer: 'Oliver Bennett', dob: '1988-05-14', company: 'Monzo Bank', amount: 3400 },
+  { label: 'Wirecard', customer: 'Clara Hughes', dob: '1991-09-22', company: 'Wirecard', amount: 7800 },
+  { label: 'Сбербанк', customer: 'Daniel Brooks', dob: '1981-03-11', company: 'Сбербанк', amount: 14200 },
 ];
 
 const SAMPLE_CSV = `customer_name,counterparty,amount_gbp,customer_dob
@@ -161,11 +161,11 @@ export function LiveIntakeView({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[24px] font-semibold tracking-[-0.015em] text-fg leading-tight">
-            Live payment screening
+            Screen a payee
           </h1>
           <p className="text-sm text-fg-2 mt-1 max-w-[62ch]">
-            Runs a live 2-hop UK Companies House crawl (company, live officers, and their other UK directorships),
-            screens cross-script OFAC / HMT sanctions, and scores risk through Modal.
+            Checks Companies House, the directors and their other companies, sanctions lists in any script, and the
+            news. Opens a case with everything it finds.
           </p>
         </div>
 
@@ -207,10 +207,10 @@ export function LiveIntakeView({
       {tab === 'single' && (
         <section className="rounded-panel border border-line bg-page p-6 space-y-5 shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[16px] font-semibold text-fg">Screen live & build 2-hop entity graph</h2>
-            <span className="inline-flex items-center gap-1.5 text-xs text-success-text font-medium">
+            <h2 className="text-[16px] font-semibold text-fg">New payment</h2>
+            <span className="inline-flex items-center gap-1.5 text-xs text-fg-3">
               <Building2 className="w-3.5 h-3.5" />
-              <span>UK Companies House 2-hop live</span>
+              <span>Companies House · OFAC · HMT · Firecrawl</span>
             </span>
           </div>
 
