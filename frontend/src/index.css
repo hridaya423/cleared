@@ -1,0 +1,361 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+/* Lime design system tokens (https://design.how/systems/lime) — strictly light mode */
+:root,
+.lime {
+  color-scheme: light;
+
+  /* Surfaces */
+  --page: #ffffff;
+  --surface: #f6f5f2;
+  --surface-2: #efeeea;
+  --surface-3: #e6e4df;
+  --raised: #ffffff;
+  --field: #f6f5f2;
+  --scrim: rgb(15 15 13 / 0.45);
+
+  /* Text */
+  --fg: #0f0f0d;
+  --fg-2: #4a4943;
+  --fg-3: #6b6a63;
+  --fg-disabled: #a6a49b;
+  --fg-inverse: #ffffff;
+  --on-accent: #0f0f0d;
+  --glow-accent-fg: #0f0f0d;
+
+  /* Lines */
+  --line: #e6e4df;
+  --line-strong: #cfcdc6;
+  --control: #85827a;
+
+  /* Solid ink */
+  --ink: #0f0f0d;
+  --ink-hover: #2a2a26;
+  --ink-active: #3f3f3a;
+
+  /* Accent: acid lime */
+  --accent: #e4f222;
+  --accent-hover: #d6e41a;
+  --accent-active: #c4d211;
+  --accent-wash: #f5f9c4;
+  --accent-line: #7c8700;
+  --ring: var(--accent-line);
+
+  /* Status (no blue; green, amber, red only) */
+  --success: #1e8e4a;
+  --success-tint: #e5f5ea;
+  --success-text: #17703a;
+  --warn: #c27a00;
+  --warn-tint: #fff3d6;
+  --warn-text: #8a5200;
+  --danger: #d93636;
+  --danger-hover: #c02c2c;
+  --danger-tint: #fdebeb;
+  --on-danger: #ffffff;
+  --danger-text: #b42323;
+
+  /* Elevation (warm shadow ink) */
+  --shadow-ink: 40 36 20;
+  --shadow-card: 0 1px 2px rgb(var(--shadow-ink) / 0.05), 0 1px 1px rgb(var(--shadow-ink) / 0.03);
+  --shadow-menu: 0 8px 24px -6px rgb(var(--shadow-ink) / 0.14), 0 2px 6px rgb(var(--shadow-ink) / 0.05);
+  --shadow-overlay: 0 24px 48px -12px rgb(var(--shadow-ink) / 0.22), 0 4px 12px rgb(var(--shadow-ink) / 0.08);
+  --shadow-thumb: 0 2px 5px rgb(var(--shadow-ink) / 0.1), 0 1px 1px rgb(var(--shadow-ink) / 0.07), 0 0 0 0.5px rgb(var(--shadow-ink) / 0.1);
+
+  /* Glow: lit-from-inside acid lime */
+  --glow-accent-from: #dbec1c;
+  --glow-accent-to: #f6ff7c;
+  --glow-accent-edge: rgb(255 255 255 / 0.7);
+  --glow-accent-bloom: rgb(255 255 255 / 0.28);
+  --glow-accent-cast: 112 120 20;
+  --glow-accent-light: 1;
+  --glow-accent-from-lit: #e4f42c;
+  --glow-accent-to-lit: #faff9c;
+  --glow-accent-edge-lit: rgb(255 255 255 / 0.9);
+  --glow-accent-bloom-lit: rgb(255 255 255 / 0.4);
+  --glow-accent-from-press: #c8d915;
+  --glow-accent-to-press: #e6f24a;
+
+  /* Glow: destructive red */
+  --glow-danger-from: #a31f1f;
+  --glow-danger-to: #c42b2b;
+  --glow-danger-edge: rgb(255 255 255 / 0.4);
+  --glow-danger-bloom: rgb(255 255 255 / 0.16);
+  --glow-danger-cast: 130 30 30;
+  --glow-danger-light: 0.4;
+  --glow-danger-from-lit: #b02424;
+  --glow-danger-to-lit: #d03333;
+  --glow-danger-edge-lit: rgb(255 255 255 / 0.6);
+  --glow-danger-bloom-lit: rgb(255 255 255 / 0.24);
+  --glow-danger-from-press: #8a1818;
+  --glow-danger-to-press: #a82121;
+
+  /* Typography */
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-field: 12px;
+  --radius-panel: 16px;
+  --radius-sheet: 24px;
+  --radius-control: 999px;
+
+  /* Motion */
+  --dur-instant: 80ms;
+  --dur-fast: 140ms;
+  --dur-base: 200ms;
+  --dur-slow: 280ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --scale-press: 0.98;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-raised: var(--raised);
+  --color-field: var(--field);
+  --color-scrim: var(--scrim);
+
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-fg-disabled: var(--fg-disabled);
+  --color-fg-inverse: var(--fg-inverse);
+  --color-on-accent: var(--on-accent);
+  --color-on-danger: var(--on-danger);
+
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-control: var(--control);
+
+  --color-ink: var(--ink);
+  --color-ink-hover: var(--ink-hover);
+  --color-ink-active: var(--ink-active);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-active: var(--accent-active);
+  --color-accent-wash: var(--accent-wash);
+  --color-accent-line: var(--accent-line);
+  --color-ring: var(--ring);
+
+  --color-success: var(--success);
+  --color-success-tint: var(--success-tint);
+  --color-success-text: var(--success-text);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-warn-text: var(--warn-text);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-tint: var(--danger-tint);
+  --color-danger-text: var(--danger-text);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-field: var(--radius-field);
+  --radius-panel: var(--radius-panel);
+  --radius-sheet: var(--radius-sheet);
+  --radius-control: var(--radius-control);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-menu: var(--shadow-menu);
+  --shadow-overlay: var(--shadow-overlay);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  color-scheme: light;
+  background: var(--page);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 400;
+  text-wrap: pretty;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.lime ::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.lime :where(button, input, textarea, select, a):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Official Lime Glow — lit-from-inside acid lime for the single primary action per view */
+.glow {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-image:
+    linear-gradient(180deg, rgb(255 255 255 / calc(0.3 * var(--glow-light, 1))) 0%, rgb(255 255 255 / 0) 45%),
+    radial-gradient(110% 90% at 22% 0%, rgb(255 255 255 / calc(0.24 * var(--glow-light, 1))) 0%, rgb(255 255 255 / 0) 60%),
+    radial-gradient(70% 60% at 50% 115%, rgb(255 255 255 / calc(0.32 * var(--glow-light, 1))) 0%, rgb(255 255 255 / 0) 70%),
+    linear-gradient(0deg, rgb(0 0 0 / 0.05) 0%, rgb(0 0 0 / 0) 18%),
+    linear-gradient(180deg, var(--glow-from) 0%, var(--glow-to) 100%);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / calc(0.75 * var(--glow-light, 1))),
+    inset 0 -1.5px 2px 0 var(--glow-edge),
+    inset 0 0 0 1px rgb(255 255 255 / calc(0.2 * var(--glow-light, 1))),
+    inset 0 0 12px 0 var(--glow-bloom),
+    0 0 0 1px rgb(var(--glow-cast) / 0.22);
+  transition: transform var(--dur-instant) var(--ease-out), opacity var(--dur-instant) var(--ease-out);
+}
+
+.glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+  background-image:
+    linear-gradient(180deg, rgb(255 255 255 / calc(0.38 * var(--glow-light, 1))) 0%, rgb(255 255 255 / 0) 48%),
+    radial-gradient(110% 95% at 22% 0%, rgb(255 255 255 / calc(0.3 * var(--glow-light, 1))) 0%, rgb(255 255 255 / 0) 62%),
+    radial-gradient(75% 65% at 50% 115%, rgb(255 255 255 / calc(0.42 * var(--glow-light, 1))) 0%, rgb(255 255 255 / 0) 72%),
+    linear-gradient(180deg, var(--glow-from-lit) 9%, var(--glow-to-lit) 100%);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / calc(0.9 * var(--glow-light, 1))),
+    inset 0 -0.5px 1px 0 var(--glow-edge-lit),
+    inset 0 -1px 3px 0 var(--glow-edge-lit),
+    inset 0 -1.5px 5px 0 var(--glow-edge-lit),
+    inset 0 0 0 1px rgb(255 255 255 / calc(0.28 * var(--glow-light, 1))),
+    inset 0 0 14px 0 var(--glow-bloom-lit);
+}
+
+@media (hover: hover) {
+  .glow:not(:disabled):hover::before {
+    opacity: 1;
+  }
+}
+
+.glow:not(:disabled):active {
+  --glow-from: var(--glow-press-from);
+  --glow-to: var(--glow-press-to);
+  transform: scale(var(--scale-press));
+}
+
+.glow:not(:disabled):active::before {
+  opacity: 0;
+}
+
+.glow > * {
+  position: relative;
+  z-index: 1;
+}
+
+.glow:disabled {
+  background-image: none;
+  box-shadow: none;
+}
+
+.glow:disabled::before {
+  display: none;
+}
+
+.glow-accent {
+  --glow-from: var(--glow-accent-from);
+  --glow-to: var(--glow-accent-to);
+  --glow-edge: var(--glow-accent-edge);
+  --glow-bloom: var(--glow-accent-bloom);
+  --glow-cast: var(--glow-accent-cast);
+  --glow-light: var(--glow-accent-light);
+  --glow-from-lit: var(--glow-accent-from-lit);
+  --glow-to-lit: var(--glow-accent-to-lit);
+  --glow-edge-lit: var(--glow-accent-edge-lit);
+  --glow-bloom-lit: var(--glow-accent-bloom-lit);
+  --glow-press-from: var(--glow-accent-from-press);
+  --glow-press-to: var(--glow-accent-to-press);
+  color: var(--glow-accent-fg);
+}
+
+.glow-danger {
+  --glow-from: var(--glow-danger-from);
+  --glow-to: var(--glow-danger-to);
+  --glow-edge: var(--glow-danger-edge);
+  --glow-bloom: var(--glow-danger-bloom);
+  --glow-cast: var(--glow-danger-cast);
+  --glow-light: var(--glow-danger-light);
+  --glow-from-lit: var(--glow-danger-from-lit);
+  --glow-to-lit: var(--glow-danger-to-lit);
+  --glow-edge-lit: var(--glow-danger-edge-lit);
+  --glow-bloom-lit: var(--glow-danger-bloom-lit);
+  --glow-press-from: var(--glow-danger-from-press);
+  --glow-press-to: var(--glow-danger-to-press);
+  color: var(--on-danger);
+}
+
+@keyframes receiptSettle {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-receipt {
+  animation: receiptSettle 180ms var(--ease-out) forwards;
+}
+
+/* Strictly light-mode React Flow overrides — immune to macOS Dark Mode */
+.react-flow {
+  color-scheme: light !important;
+  --xy-background-color: #faf9f6 !important;
+  --xy-background-color-default: #faf9f6 !important;
+  --xy-node-color-default: #0f0f0d !important;
+  --xy-node-background-color-default: #ffffff !important;
+  --xy-edge-stroke-default: #b8b5ac !important;
+  --xy-edge-stroke-selected-default: #0f0f0d !important;
+  background-color: #faf9f6 !important;
+}
+
+.react-flow__pane {
+  cursor: grab;
+}
+
+.react-flow__pane:active {
+  cursor: grabbing;
+}
+
+.react-flow__attribution {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-receipt {
+    animation: none;
+  }
+}

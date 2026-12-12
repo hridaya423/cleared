@@ -1,0 +1,32 @@
+{
+  "file": "/Users/hridyaagrawal/honey/cleared/backend/static/audio/CLR-1048.mp3",
+  "bytes": 677973,
+  "total_sec": 42.3,
+  "timings": [
+    {
+      "index": 0,
+      "start_sec": 0.0,
+      "duration_sec": 10.68
+    },
+    {
+      "index": 1,
+      "start_sec": 11.13,
+      "duration_sec": 5.85
+    },
+    {
+      "index": 2,
+      "start_sec": 17.43,
+      "duration_sec": 7.24
+    },
+    {
+      "index": 3,
+      "start_sec": 25.13,
+      "duration_sec": 7.85
+    },
+    {
+      "index": 4,
+      "start_sec": 33.43,
+      "duration_sec": 8.87
+    }
+  ]
+}
